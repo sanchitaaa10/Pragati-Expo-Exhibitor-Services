@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pragati Expo — Agentic RAG Cost-Benefit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --merino: #F5EEDD;
+      --rock-blue: #84B3CE;
+      --venice: #16587B;
+      --venice-soft: rgba(22, 88, 123, 0.65);
+      --line: rgba(22, 88, 123, 0.12);
+      --card: rgba(255, 255, 255, 0.72);
+      --danger: #B91C1C;
+      --success: #15803D;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--merino);
+      color: var(--venice);
+      display: flex;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Minimal Sidebar */
+    aside {
+      width: 268px;
+      background: rgba(132, 179, 206, 0.18);
+      border-right: 1px solid var(--line);
+      padding: 36px 24px;
+      flex-shrink: 0;
+    }
+    aside h2 {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--venice-soft);
+      margin-bottom: 24px;
+    }
+    .control { margin-bottom: 22px; }
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .control label span { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .control input[type="range"] {
+      width: 100%;
+      height: 4px;
+      accent-color: var(--venice);
+      cursor: pointer;
+    }
+    .reset-btn {
+      width: 100%;
+      padding: 9px 12px;
+      background: transparent;
+      color: var(--venice);
+      border: 1px solid rgba(22, 88, 123, 0.3);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.15s;
+    }
+    .reset-btn:hover { background: rgba(22, 88, 123, 0.08); }
+
+    /* Main Canvas */
+    main {
+      flex: 1;
+      padding: 38px 48px;
+      max-width: 1080px;
+    }
+    header { margin-bottom: 26px; }
+    header h1 {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.85rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    header p {
+      font-size: 0.88rem;
+      color: var(--venice-soft);
+    }
+
+    /* Pill Tabs */
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(132, 179, 206, 0.18);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 28px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 8px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--venice-soft);
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: #FFFFFF;
+      color: var(--venice);
+      box-shadow: 0 1px 3px rgba(22, 88, 123, 0.10);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .kpi-card .lbl {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--venice-soft);
+      font-weight: 600;
+    }
+    .kpi-card .val {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.7rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 6px 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-card .sub { font-size: 0.8rem; font-weight: 500; color: var(--venice-soft); }
+    .kpi-card .sub.good { color: var(--success); }
+
+    /* Minimal Surface Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+    .card h3 {
+      font-size: 0.96rem;
+      font-weight: 650;
+      margin-bottom: 16px;
+    }
+
+    /* Clean Editorial Table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th {
+      text-align: left;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--venice-soft);
+      font-weight: 600;
+      padding: 0 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    td {
+      padding: 13px 10px;
+      border-bottom: 1px solid rgba(22, 88, 123, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+    tr:last-child td { border-bottom: none; }
+    .neg { color: var(--danger); font-weight: 600; }
+    .pos { color: var(--success); font-weight: 600; }
+
+    /* Inline Micro-Bar */
+    .bar-cell { display: flex; align-items: center; gap: 10px; }
+    .mini-track {
+      width: 90px;
+      height: 6px;
+      background: rgba(132, 179, 206, 0.25);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .mini-fill { height: 100%; border-radius: 99px; }
+
+    /* Live Demo */
+    .sample-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .sample-pill {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--venice);
+      background: rgba(132, 179, 206, 0.22);
+      border: 1px solid rgba(22, 88, 123, 0.18);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sample-pill:hover, .sample-pill.active {
+      background: var(--venice);
+      color: var(--merino);
+      border-color: var(--venice);
+    }
+    .demo-controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .demo-controls input {
+      padding: 10px 14px;
+      border: 1px solid rgba(22, 88, 123, 0.25);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: var(--venice);
+      background: #FFFFFF;
+      flex: 1;
+      min-width: 240px;
+    }
+    .primary-btn {
+      padding: 10px 20px;
+      background: var(--venice);
+      color: var(--merino);
+      border: none;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary-btn:hover { background: #0E3F59; }
+    .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .msg-box {
+      background: rgba(245, 238, 221, 0.65);
+      border-left: 3px solid var(--rock-blue);
+      padding: 14px;
+      border-radius: 6px;
+      margin: 10px 0;
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .msg-box.escalated { border-left-color: var(--danger); background: #FEF2F2; color: #7F1D1D; }
+    .trace-list { margin-top: 10px; padding-left: 18px; font-size: 0.8rem; color: var(--venice-soft); line-height: 1.55; }
+
+    .note { font-size: 0.88rem; line-height: 1.65; color: var(--venice-soft); }
+    .note strong { color: var(--venice); }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      aside { width: 100%; border-right: none; border-bottom: 1px solid var(--line); }
+      main { padding: 24px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .demo-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <h2>Assumptions</h2>
+    <div class="control">
+      <label>Monthly Volume <span id="lbl-vol">60,000</span></label>
+      <input type="range" id="vol" min="20000" max="120000" step="5000" value="60000" />
+    </div>
+    <div class="control">
+      <label>Escalation Cost <span id="lbl-esc">Rs. 30</span></label>
+      <input type="range" id="esc" min="10" max="60" step="5" value="30" />
+    </div>
+    <div class="control">
+      <label>Classic Base Cost <span id="lbl-cl">Rs. 0.40</span></label>
+      <input type="range" id="cl" min="0.15" max="1.00" step="0.05" value="0.40" />
+    </div>
+    <div class="control">
+      <label>Extra LLM Call <span id="lbl-ex">Rs. 0.25</span></label>
+      <input type="range" id="ex" min="0.10" max="0.60" step="0.05" value="0.25" />
+    </div>
+    <div class="control">
+      <label>Router Latency <span id="lbl-lat">0.5 s</span></label>
+      <input type="range" id="lat" min="0.0" max="1.5" step="0.1" value="0.5" />
+    </div>
+    <button class="reset-btn" onclick="resetDefaults()">Reset Defaults</button>
+  </aside>
+
+  <main>
+    <header>
+      <h1>Pragati Expo Exhibitor Services</h1>
+      <p>Is Agentic RAG Worth It? Cost-Benefit Analysis across 4,000 Exhibitors &amp; 500 Test Queries</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('overview', this)">Overview</button>
+      <button class="tab-btn" onclick="switchTab('selective', this)">Selective Design</button>
+      <button class="tab-btn" onclick="switchTab('demo', this)">Live Demo</button>
+    </div>
+
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="lbl">Classic Accuracy</div>
+          <div class="val" id="kpi-cl-acc">63.25%</div>
+          <div class="sub" id="kpi-cl-lat">2.575 s avg</div>
+        </div>
+        <div class="kpi-card">
+          <div class="lbl">Agentic Accuracy</div>
+          <div class="val" id="kpi-ag-acc">87.95%</div>
+          <div class="sub good" id="kpi-gain">+24.70 pp</div>
+        </div>
+        <div class="kpi-card">
+          <div class="lbl">Agentic Monthly</div>
+          <div class="val" id="kpi-ag-tot">Rs. 2,78,400</div>
+          <div class="sub" id="kpi-ag-lakh">Rs. 2.784 lakh</div>
+        </div>
+        <div class="kpi-card">
+          <div class="lbl">Monthly Saving</div>
+          <div class="val" id="kpi-save">Rs. 4,07,100</div>
+          <div class="sub good" id="kpi-save-lakh">Rs. 4.071 lakh</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Net Value by Query Type</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Query Type</th><th>Share</th><th>Classic</th><th>Agentic</th>
+              <th>Gain</th><th>Extra Calls</th><th>Net Value / Query</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-per-type"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-selective" class="tab-panel">
+      <div class="card">
+        <h3>Architecture Comparison</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Design</th><th>Accuracy</th><th>Latency</th>
+              <th>Gen / Month</th><th>Wrong</th><th>Escalation</th><th>Total / Month</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-selective"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <p class="note">
+          <strong>Classic RAG</strong> is fastest (2.575 s) but costs the most overall due to 22,050 wrong answers.<br/>
+          <strong>Full Agentic</strong> is most accurate (87.95%), saving Rs. 4,07,100/month.<br/>
+          <strong>Selective Variant B (no separate router fee)</strong> is the <strong>cheapest overall</strong> (Rs. 2,72,400/month) and much faster (4.875 s).
+        </p>
+      </div>
+    </section>
+
+    <section id="tab-demo" class="tab-panel">
+      <div class="card">
+        <h3>Compare Classic RAG vs Agentic RAG</h3>
+        <div class="sample-pills">
+          <button type="button" class="sample-pill active" onclick="pickSample(this, 'What is the extra power load cost per kW?')">Power Rule</button>
+          <button type="button" class="sample-pill" onclick="pickSample(this, 'What is the balance due on invoice EXH-1088?')">Check Bill (EXH-1088)</button>
+          <button type="button" class="sample-pill" onclick="pickSample(this, 'What is the live schedule for Hall 4 today?')">Today's Hall 4 Timing</button>
+          <button type="button" class="sample-pill" onclick="pickSample(this, 'For invoice EXH-1105, how much is due and what is the extra badge cost?')">Bill + Badge Rule</button>
+          <button type="button" class="sample-pill" onclick="pickSample(this, 'Can I bring a live elephant mascot into Hall 99?')">Unknown Question (Escalates)</button>
+        </div>
+        <div class="demo-controls">
+          <input type="text" id="user-query" value="What is the extra power load cost per kW?" placeholder="Type any exhibitor question..." />
+          <button class="primary-btn" onclick="runLiveDemo()">Ask Both</button>
+        </div>
+
+        <div class="demo-grid">
+          <div class="card" style="margin-bottom: 0;">
+            <h3>Classic RAG</h3>
+            <div class="msg-box" id="cl-ans">Click Run to test.</div>
+            <div id="cl-meta" style="font-size: 0.8rem; color: var(--venice-soft);"></div>
+          </div>
+          <div class="card" style="margin-bottom: 0;">
+            <h3>Agentic RAG</h3>
+            <div class="msg-box" id="ag-ans">Click Run to test.</div>
+            <div id="ag-meta" style="font-size: 0.8rem; color: var(--venice-soft);"></div>
+            <ul class="trace-list" id="ag-trace"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const QUERY_TYPES = [
+      { name: "Simple rule lookup", share: 0.50, clAcc: 0.90, agAcc: 0.91, calls: 2, clLat: 2.5, agLat: 6.0 },
+      { name: "Needs invoice / account data", share: 0.15, clAcc: 0.20, agAcc: 0.85, calls: 3, clLat: 2.5, agLat: 7.5 },
+      { name: "Live schedule", share: 0.10, clAcc: 0.15, agAcc: 0.88, calls: 2, clLat: 2.5, agLat: 5.5 },
+      { name: "Multi-part (rules + account)", share: 0.15, clAcc: 0.45, agAcc: 0.78, calls: 5, clLat: 3.0, agLat: 11.0 },
+      { name: "Out of scope / small talk", share: 0.10, clAcc: 0.70, agAcc: 0.92, calls: 1, clLat: 2.5, agLat: 3.0 }
+    ];
+
+    function formatINR(num, dec = 0) {
+      const neg = num < 0;
+      const fixed = Math.abs(num).toFixed(dec);
+      const [intPart, fracPart] = fixed.split(".");
+      let grouped = intPart;
+      if (intPart.length > 3) {
+        const last3 = intPart.slice(-3);
+        let rest = intPart.slice(0, -3);
+        const parts = [];
+        while (rest.length > 2) {
+          parts.unshift(rest.slice(-2));
+          rest = rest.slice(0, -2);
+        }
+        if (rest) parts.unshift(rest);
+        grouped = parts.join(",") + "," + last3;
+      }
+      return (neg ? "-Rs. " : "Rs. ") + grouped + (fracPart ? "." + fracPart : "");
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function resetDefaults() {
+      document.getElementById("vol").value = 60000;
+      document.getElementById("esc").value = 30;
+      document.getElementById("cl").value = 0.40;
+      document.getElementById("ex").value = 0.25;
+      document.getElementById("lat").value = 0.5;
+      recalc();
+    }
+
+    function recalc() {
+      const vol = Number(document.getElementById("vol").value);
+      const escCost = Number(document.getElementById("esc").value);
+      const clCost = Number(document.getElementById("cl").value);
+      const exCost = Number(document.getElementById("ex").value);
+      const rLat = Number(document.getElementById("lat").value);
+
+      document.getElementById("lbl-vol").textContent = vol.toLocaleString("en-IN");
+      document.getElementById("lbl-esc").textContent = "Rs. " + escCost;
+      document.getElementById("lbl-cl").textContent = "Rs. " + clCost.toFixed(2);
+      document.getElementById("lbl-ex").textContent = "Rs. " + exCost.toFixed(2);
+      document.getElementById("lbl-lat").textContent = rLat.toFixed(1) + " s";
+
+      let clAcc = 0, agAcc = 0, clLat = 0, agLat = 0, avgCalls = 0;
+      let tbodyHtml = "";
+
+      QUERY_TYPES.forEach(qt => {
+        clAcc += qt.share * qt.clAcc;
+        agAcc += qt.share * qt.agAcc;
+        clLat += qt.share * qt.clLat;
+        agLat += qt.share * qt.agLat;
+        avgCalls += qt.share * qt.calls;
+
+        const gainPp = (qt.agAcc - qt.clAcc) * 100;
+        const net = (qt.agAcc - qt.clAcc) * escCost - qt.calls * exCost;
+        const cls = net < 0 ? "neg" : "pos";
+        const pct = Math.min(100, Math.max(6, (Math.abs(net) / 25) * 100));
+        const barColor = net < 0 ? "#B91C1C" : "#16587B";
+
+        tbodyHtml += `<tr>
+          <td>${qt.name}</td>
+          <td>${(qt.share * 100).toFixed(0)}%</td>
+          <td>${(qt.clAcc * 100).toFixed(0)}%</td>
+          <td>${(qt.agAcc * 100).toFixed(0)}%</td>
+          <td>+${gainPp.toFixed(0)} pp</td>
+          <td>${qt.calls}</td>
+          <td>
+            <div class="bar-cell">
+              <div class="mini-track"><div class="mini-fill" style="width:${pct}%;background:${barColor};"></div></div>
+              <span class="${cls}">${formatINR(net, 2)}</span>
+            </div>
+          </td>
+        </tr>`;
+      });
+
+      document.getElementById("tbl-per-type").innerHTML = tbodyHtml;
+
+      const clGen = vol * clCost;
+      const clWrong = Math.round(vol * (1 - clAcc));
+      const clEsc = clWrong * escCost;
+      const clTot = clGen + clEsc;
+
+      const agCostQ = clCost + exCost * avgCalls;
+      const agGen = vol * agCostQ;
+      const agWrong = Math.round(vol * (1 - agAcc));
+      const agEsc = agWrong * escCost;
+      const agTot = agGen + agEsc;
+      const saving = clTot - agTot;
+
+      document.getElementById("kpi-cl-acc").textContent = (clAcc * 100).toFixed(2) + "%";
+      document.getElementById("kpi-cl-lat").textContent = clLat.toFixed(3) + " s avg";
+      document.getElementById("kpi-ag-acc").textContent = (agAcc * 100).toFixed(2) + "%";
+      document.getElementById("kpi-gain").textContent = "+" + ((agAcc - clAcc) * 100).toFixed(2) + " pp";
+      document.getElementById("kpi-ag-tot").textContent = formatINR(agTot);
+      document.getElementById("kpi-ag-lakh").textContent = "Rs. " + (agTot / 100000).toFixed(3) + " lakh";
+      document.getElementById("kpi-save").textContent = formatINR(saving);
+      document.getElementById("kpi-save-lakh").textContent = "Rs. " + (saving / 100000).toFixed(3) + " lakh";
+
+      function evalSelective(label, routerFeeOnAll, declineSmallTalk) {
+        let acc = 0, lat = 0, cq = 0;
+        QUERY_TYPES.forEach((qt, idx) => {
+          if (idx === 0) {
+            acc += qt.share * qt.clAcc; lat += qt.share * qt.clLat; cq += qt.share * clCost;
+          } else if (idx === 4 && declineSmallTalk) {
+            acc += qt.share * 0.85; lat += qt.share * 2.5; cq += qt.share * clCost;
+          } else {
+            acc += qt.share * qt.agAcc; lat += qt.share * qt.agLat; cq += qt.share * (clCost + exCost * qt.calls);
+          }
+        });
+        if (routerFeeOnAll) { cq += 0.25; lat += rLat; }
+        const gen = vol * cq;
+        const wrong = Math.round(vol * (1 - acc));
+        const esc = wrong * escCost;
+        return { label, acc, lat, gen, wrong, esc, tot: gen + esc };
+      }
+
+      const designs = [
+        { label: "Classic RAG", acc: clAcc, lat: clLat, gen: clGen, wrong: clWrong, esc: clEsc, tot: clTot },
+        { label: "Full Agentic RAG", acc: agAcc, lat: agLat, gen: agGen, wrong: agWrong, esc: agEsc, tot: agTot },
+        evalSelective("Variant A (Router on all)", true, true),
+        evalSelective("Variant A (No separate router fee)", false, true),
+        evalSelective("Variant B (No separate router fee)", false, false),
+        evalSelective("Variant B (With separate router fee)", true, false)
+      ];
+
+      document.getElementById("tbl-selective").innerHTML = designs.map(d => `<tr>
+        <td><strong>${d.label}</strong></td>
+        <td>${(d.acc * 100).toFixed(2)}%</td>
+        <td>${d.lat.toFixed(3)} s</td>
+        <td>${formatINR(d.gen)}</td>
+        <td>${d.wrong.toLocaleString("en-IN")}</td>
+        <td>${formatINR(d.esc)}</td>
+        <td><strong>${formatINR(d.tot)}</strong></td>
+      </tr>`).join("");
+    }
+
+    function pickSample(btn, queryText) {
+      document.querySelectorAll(".sample-pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("user-query").value = queryText;
+      runLiveDemo();
+    }
+
+    async function runLiveDemo() {
+      const q = document.getElementById("user-query").value.trim();
+      if (!q) return;
+      const resp = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q })
+      });
+      const data = await resp.json();
+
+      document.getElementById("cl-ans").textContent = data.classic.answer;
+      document.getElementById("cl-meta").textContent = `Cost: Rs. ${data.classic.cost_inr.toFixed(2)} | Latency: ${data.classic.latency_s} s`;
+
+      const agBox = document.getElementById("ag-ans");
+      if (data.agentic.escalated) {
+        agBox.className = "msg-box escalated";
+        agBox.textContent = `ESCALATED (${data.agentic.ticket_id})\n\nEnglish: ${data.agentic.escalation_en}\n\nHindi: ${data.agentic.escalation_hi}`;
+      } else {
+        agBox.className = "msg-box";
+        agBox.textContent = data.agentic.answer;
+      }
+      document.getElementById("ag-meta").textContent =
+        `Route: ${data.agentic.route} | Attempts: ${data.agentic.attempts} | Cost: Rs. ${data.agentic.cost_inr.toFixed(2)}`;
+      document.getElementById("ag-trace").innerHTML = data.agentic.trace.map(s => `<li>${s}</li>`).join("");
+    }
+
+    document.querySelectorAll("aside input").forEach(inp => inp.addEventListener("input", recalc));
+    recalc();
+  </script>
+</body>
+</html>

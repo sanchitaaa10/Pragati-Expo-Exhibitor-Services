@@ -1,0 +1,13 @@
+flowchart TD
+    Q["Exhibitor Query (4,000 exhibitors)"] --> R["1. Router (LLM)"]
+    R -->|Simple Rule| T1["2. Retrieval Tool (PDF Rules)"]
+    R -->|Invoice / Account| T2["5. Read-Only SQL Tool (Invoices)"]
+    R -->|Live Schedule| T3["6. Live Schedule API (2s Timeout + Cache)"]
+    R -->|Multi-Part| T1 & T2
+    R -->|Small Talk| PD["Polite Scope Reply"]
+
+    T1 & T2 & T3 --> G{"3. Document Grader"}
+    G -->|PASS: Evidence Good| GEN["Generate Verified Answer"]
+    G -->|FAIL & retries < 2| RW["4. Query Rewriter (Retry)"]
+    RW --> T1
+    G -->|FAIL & retries = 2 OR Cap Hit| ESC["Escalate: Ticket ID + 15-min SLA"]

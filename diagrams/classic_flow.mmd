@@ -1,0 +1,5 @@
+flowchart LR
+    Q["Exhibitor Query"] --> EMB["Embed Query"]
+    EMB --> VDB["Static PDF Vector Search"]
+    VDB --> LLM["Single LLM Call (Rs. 0.40)"]
+    LLM --> ANS["Answer (No Live Data / No Grader / No Retry)"]

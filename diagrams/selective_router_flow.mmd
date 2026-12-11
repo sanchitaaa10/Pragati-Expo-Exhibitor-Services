@@ -1,0 +1,7 @@
+flowchart TD
+    Q["Incoming Query (60,000/month)"] --> RT["Lightweight Router"]
+    RT -->|"Simple Rules (50%)"| CL["Classic RAG (90% acc, 2.5s, Rs. 0.40)"]
+    RT -->|"Invoice / Schedule / Multi-part (40%)"| AG["Agentic RAG (78-88% acc, Tools + Grader)"]
+    RT -->|"Small Talk (10%)"| VA{"Design Choice"}
+    VA -->|"Variant A"| DEC["Polite Decline (85% acc, 2.5s)"]
+    VA -->|"Variant B"| AG2["Agentic Reply (92% acc, 3.0s)"]

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> RouteQuery
+    RouteQuery --> RunTools: Attempt 1 (max_retries=2)
+    RunTools --> GradeEvidence: Check Caps (15s / Rs.3 / 2s API)
+    GradeEvidence --> AnswerUser: PASS
+    GradeEvidence --> RewriteQuery: FAIL & retries < 2
+    RewriteQuery --> RunTools: Retry (Attempt 2 or 3)
+    GradeEvidence --> EscalateTicket: FAIL & retries == 2 OR Cap Hit
+    AnswerUser --> [*]
+    EscalateTicket --> [*]
